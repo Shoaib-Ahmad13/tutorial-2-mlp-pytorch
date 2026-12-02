@@ -1,0 +1,40 @@
+1. FORWARD PASS
+Z1 = W1·X + b1          = [[0.31] [0.37]]
+A1 = sigmoid(Z1)        = [[0.5769] [0.5915]]
+Z2 = W2·A1 + b2         = [[0.5688]]
+A2 = sigmoid(Z2)        = [[0.6385]]
+L  = BCE(A2, y=1)       = 0.4487
+
+2. BACKWARD PASS (manual chain rule)
+dL/dA2  = -y/A2 + (1-y)/(1-A2) = [[-1.5662]]
+dA2/dZ2 = A2(1-A2)             = [[0.2308]]
+dL/dZ2  = dL/dA2 · dA2/dZ2     = [[-0.3615]]   (= A2 - y)
+dL/dW2  = dL/dZ2 · A1ᵀ         = [[-0.2086 -0.2138]]
+dL/db2  = dL/dZ2               = [[-0.3615]]
+dL/dA1  = W2ᵀ · dL/dZ2         = [[-0.1085] [-0.1808]]
+dA1/dZ1 = A1(1-A1)             = [[0.2441] [0.2416]]
+dL/dZ1  = dL/dA1 ⊙ dA1/dZ1     = [[-0.0265] [-0.0437]]
+dL/dW1  = dL/dZ1 · Xᵀ          = [[-0.0132 -0.0026] [-0.0218 -0.0044]]   (2x2, one entry per weight)
+dL/db1  = dL/dZ1               = [[-0.0265] [-0.0437]]
+
+3. AUTOGRAD CHECK (PyTorch loss.backward())
+dL/dW2: autograd = [[-0.2086 -0.2138]]  match manual: True
+dL/db2: autograd = [[-0.3615]]  match manual: True
+dL/dW1: autograd = [[-0.0132 -0.0026] [-0.0218 -0.0044]]  match manual: True
+dL/db1: autograd = [[-0.0265] [-0.0437]]  match manual: True
+
+4. ONE UPDATE STEP (learning rate 0.1)
+Loss before: 0.4487  ->  loss after: 0.4268  (decreased: True)
+
+5. SIGMOID vs ReLU DERIVATIVE (why ReLU is preferred in hidden layers)
+z            = [-6.0, -2.0, 0.0, 2.0, 6.0]
+sigmoid'(z)  = [0.0025 0.105  0.25   0.105  0.0025]   (max 0.25)
+relu'(z)     = [0. 0. 0. 1. 1.]   (exactly 1 for z > 0)
+Each sigmoid layer multiplies the backpropagated gradient by at most 0.25,
+so after 10 sigmoid layers it is scaled by at most 0.25^10 = 9.54e-07.
+
+NOTES on the handout's worked example (the method is right; two arithmetic slips):
+  * Z1[2] = 0.3·0.5 + 0.2·0.1 + 0.2 = 0.37 (handout shows 0.38).
+  * Z2 = 0.3·0.576 + 0.5·0.594 + 0.1 = 0.5698 even with the handout's own A1 (handout shows 0.5402);
+    the later handout numbers (A2 = 0.6319, L = 0.458, ...) carry this slip forward.
+  * dL/dW1 is a 2x2 matrix, dL/dZ1 · Xᵀ (one gradient per weight), not the 2-vector dL/dZ1.
